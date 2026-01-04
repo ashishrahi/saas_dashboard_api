@@ -12,7 +12,7 @@ const app = express();
 
 app.use(
   cors({
-    origin: ["http://localhost:3000", "http://localhost:5173","https://zana-dashboard-8r6n.vercel.app"],
+    origin: ["http://localhost:3000", "http://localhost:5173","https://zana-dashboard-8r6n.vercel.app","https://zana-dashboard.vercel.app"],
     credentials: true,
   })
 );
