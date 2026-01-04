@@ -25,38 +25,35 @@ interface LogoutPayload {
 
 // -------------------- REGISTER --------------------
 export const registerService = async (
-  payload: Partial<IUser> & { email: string; password: string; role?: string }
+  payload: Partial<IUser> & { email: string; password: string; role?: string, name:string }
 ): Promise<AuthResponse> => {
   try {
-    const { name, email, password, role, phone, dateOfBirth, genderId } =
+    const { name, email, password} =
       payload;
 
-    if (!name || !email || !password) {
-      return {
-        success: false,
-        message: "Name, email, and password are required",
-      };
-    }
+    // if (!name || !email || !password) {
+    //   return {
+    //     success: false,
+    //     message: "Name, email, and password are required",
+    //   };
+    // }
 
     // Check if email exists
     const existingAuth = await authRepository.findOneAuth({ email });
     if (existingAuth)
       return { success: false, message: "Email already exists" };
 
-    // Determine role safely
-    const authRole: "user" | "admin" = role === "admin" ? "admin" : "user";
+   
 
     // Create Auth record
-    const authPayload: IAuthInput = { email, password, role: authRole };
+    const authPayload: IAuthInput = { email, password};
     const auth: IAuthDocument = await authRepository.createAuth(authPayload);
 
     // Create UserProfile linked to Auth
     const userProfilePayload: IUser = {
       authId: auth._id as mongoose.Types.ObjectId,
       name,
-      phone,
-      dateOfBirth,
-      genderId,
+      email
     };
     const userProfile = await userRepository.createUser(userProfilePayload);
 

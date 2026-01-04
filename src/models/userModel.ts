@@ -3,6 +3,7 @@ import mongoose, { Schema, Document, Types } from "mongoose";
 export interface IUser extends Document {
   authId: Types.ObjectId;
   name: string;
+  email: string;
   phone?: string;
   dateOfBirth?: Date;
   genderId?: Types.ObjectId;
@@ -12,7 +13,7 @@ export interface IUser extends Document {
 const userSchema = new Schema<IUser>(
   {
     authId: { type: Schema.Types.ObjectId, ref: "Auth", required: true },
-    name: { type: String, required: true },
+    name: { type: String },
     phone: { type: String },
     dateOfBirth: { type: Date },
     genderId: { type: Schema.Types.ObjectId, ref: "Gender" },

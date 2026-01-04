@@ -1,6 +1,7 @@
 import mongoose, { Schema, Document, Types } from "mongoose";
 
 export interface IFeature extends Document {
+  name: string;
   title: string;
   description: string;
   categoryId?: Types.ObjectId;

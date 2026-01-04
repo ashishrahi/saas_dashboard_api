@@ -1,11 +1,12 @@
 import { Types } from "mongoose";
 
 export interface IUser {
-  authId: Types.ObjectId; // Reference to Auth collection
+  authId: Types.ObjectId; 
   name: string;
+  email: string;
   phone?: string;
   dateOfBirth?: Date;
-  genderId?: Types.ObjectId; // optional reference
+  genderId?: Types.ObjectId; 
   createdAt?: Date;
   updatedAt?: Date;
   

@@ -2,8 +2,8 @@ import mongoose, { Schema, Document, Types } from "mongoose";
 import bcrypt from "bcryptjs";
 
 export interface IRefreshToken {
-  tokenHash: string;          // Hashed refresh token
-  expiresAt: Date;            // Expiry date
+  tokenHash: string;          
+  expiresAt: Date;            
 }
 
 export interface IAuth extends Document {
@@ -16,8 +16,8 @@ export interface IAuth extends Document {
 
 const RefreshTokenSchema = new Schema<IRefreshToken>(
   {
-    tokenHash: { type: String, required: true },
-    expiresAt: { type: Date, required: true },
+    tokenHash: { type: String},
+    expiresAt: { type: Date},
   },
   { _id: false }
 );

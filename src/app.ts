@@ -26,7 +26,7 @@ app.use("/uploads", express.static(path.join(__dirname, "../uploads")));
 
 // Routes
 app.use("/api/v1/users", userRoutes);
-app.use("/api/v1/auth", authRoutes);
+app.use("/api/v1/admin", authRoutes);
 app.use("/api/v1/categories", categoriesRoutes);
 app.use("/api/v1/features", featuresRoutes);
 app.use("/api/v1/plans", plansRoutes);
