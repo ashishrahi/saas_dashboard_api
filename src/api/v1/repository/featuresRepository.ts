@@ -17,16 +17,65 @@ export const FeatureRepository = {
   },
 
   // FIND ALL OR FILTER
-  findFeatures: async (
-    query: Partial<IFeature> = {}
-  ): Promise<IFeatureDocument[]> => {
-    try {
-      return await Feature.find(query);
-    } catch (error) {
-      console.error("Error fetching features:", error);
-      throw new Error("Could not fetch features");
+ findFeatures: async (
+  query: {
+    page?: number;
+    limit?: number;
+    filters?: Partial<IFeature>;
+  } = {}
+): Promise<{
+  data: IFeatureDocument[];
+  page: number;
+  limit: number;
+  totalItems: number;
+  totalPages: number;
+}> => {
+  try {
+    const {
+      page = 1,
+      limit = 10,
+      filters = {},
+    } = query;
+
+    const {
+      name,
+      title,
+      description,
+      isActive,
+    } = filters;
+
+    const mongoFilters: Partial<IFeature> = {};
+
+    if (name) mongoFilters.name = name;
+    if (title) mongoFilters.title = title;
+    if (description) mongoFilters.description = description;
+    if (typeof isActive === "boolean") {
+      mongoFilters.isActive = isActive;
     }
-  },
+
+    const skip = (page - 1) * limit;
+
+    const [data, totalItems] = await Promise.all([
+      Feature.find(mongoFilters)
+        .skip(skip)
+        .limit(limit)
+        .sort({ createdAt: -1 }),
+      Feature.countDocuments(mongoFilters),
+    ]);
+
+    return {
+      data,
+      page,
+      limit,
+      totalItems,
+      totalPages: Math.ceil(totalItems / limit),
+    };
+  } catch (error) {
+    console.error("Error fetching features:", error);
+    throw new Error("Could not fetch features");
+  }
+},
+
 
   // FIND ONE
   findOneFeature: async (

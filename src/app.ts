@@ -8,13 +8,11 @@ import authRoutes from "./api/v1/routes/authRoutes";
 import categoriesRoutes from "./api/v1/routes/categoriesRoutes";
 import featuresRoutes from "./api/v1/routes/featureRoutes";
 import plansRoutes from "./api/v1/routes/plansRoutes";
-
-
 const app = express();
 
 app.use(
   cors({
-    origin: ["http://localhost:3000"],
+    origin: ["http://localhost:3000", "http://localhost:5173"," https://zana-dashboard-8r6n.vercel.app"],
     credentials: true,
   })
 );

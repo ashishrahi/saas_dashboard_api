@@ -20,14 +20,47 @@ export const createFeatureService = async (payload: IFeature) => {
 };
 
 // GET ALL FEATURES
-export const getFeaturesService = async (query: Partial<IFeature> = {}) => {
+export const getFeaturesService = async (
+  query: {
+    page?: string;
+    limit?: string;
+    name?: string;
+    title?: string;
+    description?: string;
+    isActive?: string;
+  } = {}
+) => {
   try {
-    const features = await FeatureRepository.findFeatures(query);
+    const page = query.page ? Number(query.page) : 1;
+    const limit = query.limit ? Number(query.limit) : 10;
+
+    const filters = {
+      name: query.name,
+      title: query.title,
+      description: query.description,
+      isActive:
+        query.isActive !== undefined
+          ? query.isActive === "true"
+          : undefined,
+    };
+
+    const result = await FeatureRepository.findFeatures({
+      page,
+      limit,
+      filters,
+    });
+    console.log("result", result)
 
     return {
       success: true,
       message: MESSAGES.FEATURE.FETCH_SUCCESS,
-      data: features,
+      data: result.data,
+      pagination: {
+        page: result.page,
+        limit: result.limit,
+        totalItems: result.totalItems,
+        totalPages: result.totalPages,
+      },
     };
   } catch (error) {
     if (error instanceof Error) {
@@ -35,6 +68,7 @@ export const getFeaturesService = async (query: Partial<IFeature> = {}) => {
     }
   }
 };
+
 
 // GET ONE FEATURE
 export const detailFeatureService = async (id: string) => {

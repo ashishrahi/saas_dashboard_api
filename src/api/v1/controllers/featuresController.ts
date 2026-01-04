@@ -24,13 +24,12 @@ export const createFeaturesController = async (req: Request, res: Response) => {
 // GET ALL FEATURES
 export const getFeaturesController = async (req: Request, res: Response) => {
   try {
-    const payload = req.body;
-    const { success, message, data } =
-      (await FeatureService.getFeaturesService(payload)) as ApiResponse;
+    const { success, message, data, pagination } =
+      (await FeatureService.getFeaturesService(req.query)) as ApiResponse;
 
     return res
       .status(StatusCodes.OK)
-      .json({ success, message, data });
+      .json({ success, message, data, pagination });
   } catch (error) {
     return res
       .status(StatusCodes.INTERNAL_SERVER_ERROR)
