@@ -7,46 +7,30 @@ export interface IFeatureDocument extends IFeature, Document {}
 export const FeatureRepository = {
   // CREATE
   createFeature: async (payload: IFeature): Promise<IFeatureDocument> => {
-    try {
-      const newFeature = new Feature(payload);
-      return await newFeature.save();
-    } catch (error) {
-      console.error("Error creating feature:", error);
-      throw new Error("Could not create feature");
-    }
+    const newFeature = new Feature(payload);
+    return await newFeature.save();
   },
 
   // FIND ALL OR FILTER
- findFeatures: async (
-  query: {
-    page?: number;
-    limit?: number;
-    filters?: Partial<IFeature>;
-  } = {}
-): Promise<{
-  data: IFeatureDocument[];
-  page: number;
-  limit: number;
-  totalItems: number;
-  totalPages: number;
-}> => {
-  try {
-    const {
-      page = 1,
-      limit = 10,
-      filters = {},
-    } = query;
+  findFeatures: async (
+    query: {
+      page?: number;
+      limit?: number;
+      filters?: Partial<IFeature>;
+    } = {},
+  ): Promise<{
+    data: IFeatureDocument[];
+    page: number;
+    limit: number;
+    totalItems: number;
+    totalPages: number;
+  }> => {
+    const { page = 1, limit = 10, filters = {} } = query;
 
-    const {
-      name,
-      title,
-      description,
-      isActive,
-    } = filters;
+    const { title, description, isActive } = filters;
 
     const mongoFilters: Partial<IFeature> = {};
 
-    if (name) mongoFilters.name = name;
     if (title) mongoFilters.title = title;
     if (description) mongoFilters.description = description;
     if (typeof isActive === "boolean") {
@@ -70,59 +54,34 @@ export const FeatureRepository = {
       totalItems,
       totalPages: Math.ceil(totalItems / limit),
     };
-  } catch (error) {
-    console.error("Error fetching features:", error);
-    throw new Error("Could not fetch features");
-  }
-},
-
+  },
 
   // FIND ONE
   findOneFeature: async (
-    query: Partial<IFeature>
+    query: Partial<IFeature>,
   ): Promise<IFeatureDocument | null> => {
-    try {
-      return await Feature.findOne(query);
-    } catch (error) {
-      console.error("Error fetching feature:", error);
-      throw new Error("Could not fetch feature");
-    }
+    return await Feature.findOne(query);
   },
 
   // FIND BY ID
   findFeatureById: async (id: string): Promise<IFeatureDocument | null> => {
-    try {
-      return await Feature.findById(id);
-    } catch (error) {
-      console.error("Error fetching feature by id:", error);
-      throw new Error("Could not fetch feature");
-    }
+    return await Feature.findById(id);
   },
 
   // UPDATE
   updateFeature: async (
     id: string,
-    payload: Partial<IFeature>
+    payload: Partial<IFeature>,
   ): Promise<IFeatureDocument | null> => {
-    try {
-      return await Feature.findByIdAndUpdate(id, payload, { new: true });
-    } catch (error) {
-      console.error("Error updating feature:", error);
-      throw new Error("Could not update feature");
-    }
+    return await Feature.findByIdAndUpdate(id, payload, { new: true });
   },
 
   // SOFT DELETE
   deleteFeature: async (id: string): Promise<IFeatureDocument | null> => {
-    try {
-      return await Feature.findByIdAndUpdate(
-        id,
-        { isActive: false, deletedAt: new Date() },
-        { new: true }
-      );
-    } catch (error) {
-      console.error("Error deleting feature:", error);
-      throw new Error("Could not delete feature");
-    }
+    return await Feature.findByIdAndUpdate(
+      id,
+      { isActive: false, deletedAt: new Date() },
+      { new: true },
+    );
   },
 };

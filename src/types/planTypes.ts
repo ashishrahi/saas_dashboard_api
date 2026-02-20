@@ -1,11 +1,15 @@
-import { Types } from "mongoose";
+import { Document } from "mongoose";
 
+// Backend interface
 export interface IPlan {
   name: string;
-  price: number;
+  price?: number;
   period?: string;
-  description: string;
+  description?: string;
   isActive: boolean;
-  features: string;
+  features: string[]; 
   popular: boolean;
 }
+
+// Mongoose Document interface
+export interface IPlanDocument extends IPlan, Document {}

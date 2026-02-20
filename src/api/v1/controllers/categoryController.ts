@@ -1,23 +1,19 @@
-import { Request, Response } from "express";
+import { NextFunction, Request, Response } from "express";
 import { StatusCodes } from "http-status-codes";
 import { CategoryService } from "../services";
-import { ApiResponse } from "../../../types/ApiResponseTypes";
 
 // CREATE CATEGORY
-export const createCategoryController = async (req: Request, res: Response) => {
+export const createCategoryController = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const payload = req.body;
-
-    const { success, message, data } =
-      (await CategoryService.createCategoryService(payload)) as ApiResponse;
+    const { message, data } =
+      await CategoryService.createCategoryService(payload) 
 
     return res
       .status(StatusCodes.CREATED)
-      .json({ success, message, data });
+      .json({ success: true, message, data });
   } catch (error) {
-    return res
-      .status(StatusCodes.INTERNAL_SERVER_ERROR)
-      .json({ message: "Error creating category", error });
+    next(error)
   }
 };
 
@@ -26,12 +22,12 @@ export const getCategoriesController = async (req: Request, res: Response) => {
   try {
     const payload = req.body;
 
-    const { success, message, data } =
-      (await CategoryService.getCategoriesService(payload)) as ApiResponse;
+    const { message, data } =
+      (await CategoryService.getCategoriesService(payload))
 
     return res
       .status(StatusCodes.OK)
-      .json({ success, message, data });
+      .json({ success: true, message, data });
   } catch (error) {
     return res
       .status(StatusCodes.INTERNAL_SERVER_ERROR)
@@ -44,12 +40,12 @@ export const getCategoryDetailsController = async (req: Request, res: Response) 
   try {
     const { id } = req.params;
 
-    const { success, message, data } =
-      (await CategoryService.getCategoryDetailService(id)) as ApiResponse;
+    const { message, data } =
+      (await CategoryService.getCategoryDetailService(id))
 
     return res
       .status(StatusCodes.OK)
-      .json({ success, message, data });
+      .json({ success: true, message, data });
   } catch (error) {
     return res
       .status(StatusCodes.INTERNAL_SERVER_ERROR)
@@ -63,12 +59,12 @@ export const updateCategoryController = async (req: Request, res: Response) => {
     const { id } = req.params;
     const payload = req.body;
 
-    const { success, message, data } =
-      (await CategoryService.updateCategoryService(id, payload)) as ApiResponse;
+    const { message, data } =
+      (await CategoryService.updateCategoryService(id, payload)) 
 
     return res
       .status(StatusCodes.OK)
-      .json({ success, message, data });
+      .json({ success: true, message, data });
   } catch (error) {
     return res
       .status(StatusCodes.INTERNAL_SERVER_ERROR)
@@ -81,12 +77,12 @@ export const deleteCategoryController = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
 
-    const { success, message, data } =
-      (await CategoryService.deleteCategoryService(id)) as ApiResponse;
+    const { message, data } =
+      (await CategoryService.deleteCategoryService(id)) 
 
     return res
       .status(StatusCodes.OK)
-      .json({ success, message, data });
+      .json({ success: true, message, data });
   } catch (error) {
     return res
       .status(StatusCodes.INTERNAL_SERVER_ERROR)

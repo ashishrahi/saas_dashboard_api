@@ -47,4 +47,17 @@ export const MESSAGES = {
     DELETE_SUCCESS: "Plan deleted successfully",
     DELETE_FAILED: "Failed to delete Plan",
   },
+  CONTACT: {
+    FETCH_SUCCESS: "Contacts fetched successfully",
+    FETCH_FAILED: "Failed to fetch contacts",
+
+    CREATE_SUCCESS: "Contact submitted successfully",
+    CREATE_FAILED: "Failed to submit contact",
+
+    UPDATE_SUCCESS: "Contact updated successfully",
+    UPDATE_FAILED: "Failed to update contact",
+
+    DELETE_SUCCESS: "Contact deleted successfully",
+    DELETE_FAILED: "Failed to delete contact",
+  },
 };

@@ -31,6 +31,15 @@ import {
   updatePlanService,
 } from "./planService";
 
+import {
+  createContactService,
+  getContactsService,
+  deleteContactService,
+  detailContactService,
+  updateContactService,
+} from "./contactService";
+
+
 // userService
 export const userService = {
   getUserService: getUserService,
@@ -45,7 +54,8 @@ export const authService = {
   logoutService: logoutService,
 };
 
-// CategoryService
+// ================= CategoryService =================
+
 export const CategoryService = {
   createCategoryService: createCategoryService,
   getCategoryDetailService: getCategoryDetailService,
@@ -54,7 +64,8 @@ export const CategoryService = {
   deleteCategoryService: deleteCategoryService,
 };
 
-// FeatureService
+// ================= FeatureService =================
+
 export const FeatureService = {
   createFeatureService: createFeatureService,
   detailFeatureService: detailFeatureService,
@@ -63,11 +74,22 @@ export const FeatureService = {
   deleteFeatureService: deleteFeatureService,
 };
 
-// PlanService
+// ================= PlanService =================
+
 export const PlanService = {
   createPlanService: createPlanService,
   getPlansService: getPlansService,
   detailPlanService: detailPlanService,
   updatePlanService: updatePlanService,
   deletePlanService: deletePlanService,
+};
+
+
+// ================= CONTACT =================
+export const ContactService = {
+  createContactService,
+  getContactsService,
+  detailContactService,
+  updateContactService,
+  deleteContactService,
 };

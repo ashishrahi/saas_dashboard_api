@@ -1,6 +1,5 @@
 
 export interface IFeature {
-  name: string;
   title: string;
   description?: string;
   createdAt?: Date;

@@ -3,6 +3,7 @@ import {getUserController, updateUserController, deleteUserController} from './u
 import {createFeaturesController, getFeaturesController, deleteFeaturesController, detailsFeaturesController,updateFeaturesController} from './featuresController'
 import {createCategoryController, getCategoriesController, getCategoryDetailsController, updateCategoryController, deleteCategoryController} from './categoryController'
 import {createPlanController, getPlansController, detailsPlanController, updatePlanController, deletePlanController} from './planController'
+import {createContactController, updateContactController, deleteContactController, getContactsController, detailsContactController} from './contactController'
 
 
 // authController
@@ -43,4 +44,13 @@ export const planController = {
   detailsPlanController: detailsPlanController,
   updatePlanController: updatePlanController,
   deletePlanController: deletePlanController,
+};
+
+// contactController
+export const contactController = {
+  createContactController: createContactController,
+  getContactsController: getContactsController,
+  detailsContactController: detailsContactController,
+  updateContactController: updateContactController,
+  deleteContactController: deleteContactController,
 };
