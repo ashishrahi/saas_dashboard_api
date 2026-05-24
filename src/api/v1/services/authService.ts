@@ -2,8 +2,10 @@ import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
 
+import Tenant from "../../../models/tenantModel";
 import { authRepository } from "../repository/authRepository";
 import { userRepository } from "../repository/userRepository";
+
 import {
   generateToken,
   generateRefreshToken,
@@ -12,6 +14,7 @@ import {
 import { MESSAGES } from "../../../messages/messages";
 import { IAuthDocument, IAuthInput } from "../../../types/authTypes";
 import { IUser } from "../../../types/userTypes";
+import { ApiError } from "../../../utilis/AppError";
 
 export interface AuthResponse {
   success: boolean;
@@ -25,174 +28,181 @@ interface LogoutPayload {
 
 // -------------------- REGISTER --------------------
 export const registerService = async (
-  payload: Partial<IUser> & { email: string; password: string; role?: string, name:string }
-): Promise<AuthResponse> => {
-  try {
-    const { name, email, password} =
-      payload;
-
-    // if (!name || !email || !password) {
-    //   return {
-    //     success: false,
-    //     message: "Name, email, and password are required",
-    //   };
-    // }
-
-    // Check if email exists
-    const existingAuth = await authRepository.findOneAuth({ email });
-    if (existingAuth)
-      return { success: false, message: "Email already exists" };
-
-   
-
-    // Create Auth record
-    const authPayload: IAuthInput = { email, password};
-    const auth: IAuthDocument = await authRepository.createAuth(authPayload);
-
-    // Create UserProfile linked to Auth
-    const userProfilePayload: IUser = {
-      authId: auth._id as mongoose.Types.ObjectId,
-      name,
-      email
-    };
-    const userProfile = await userRepository.createUser(userProfilePayload);
-
-    return {
-      success: true,
-      message: MESSAGES.AUTH.CREATE_SUCCESS,
-      data: { auth, userProfile },
-    };
-  } catch (error: any) {
-    console.error("Registration error:", error);
-    return { success: false, message: error.message || "Registration failed" };
+  payload: Partial<IUser> & {
+    email: string;
+    password: string;
+    role: string;
+    name: string;
   }
+): Promise<AuthResponse> => {
+  const { name, email, password } = payload;
+
+  if (!name || !email || !password) {
+    throw new ApiError("Name, email and password are required", 400);
+  }
+
+  // STEP 1: CREATE TENANT
+  const tenant = await Tenant.create({
+    name: name + " Org",
+    email,
+  });
+
+  // STEP 2: CREATE AUTH
+  const tenantObjectId = tenant._id as mongoose.Types.ObjectId;
+  const authPayload: IAuthInput = {
+    tenantId: tenantObjectId,
+    email,
+    password,
+    role: "admin",
+  };
+
+  const auth: IAuthDocument = await authRepository.createAuth(authPayload);
+
+  // 🔥 STEP 3: CREATE USER
+  const userPayload: IUser = {
+    tenantId: tenant._id as mongoose.Types.ObjectId,
+    authId: auth._id as mongoose.Types.ObjectId,
+    name,
+    email,
+    isActive: true,
+  };
+
+  const user = await userRepository.createUser(userPayload);
+
+  return {
+  success: true,
+  message: "Tenant + Admin created successfully",
+  data: {
+    tenant,
+    auth: auth.toObject(),   // ✅ FIX
+    user: user.toObject(),   // ✅ FIX
+  },
+};
 };
 
 // -------------------- LOGIN --------------------
 export const loginService = async (payload: {
   email: string;
   password: string;
+  tenantId: string;
 }): Promise<AuthResponse> => {
-  try {
-    // Validate input
-    if (!payload.email || !payload.password) {
-      return { success: false, message: "Email and password are required" };
-    }
+  const { email, password, tenantId } = payload;
 
-    const auth: IAuthDocument | null = await authRepository.findOneAuth({
-      email: payload.email,
-    });
-    if (!auth) return { success: false, message: "Invalid credentials" };
-
-    // Add validation before comparing passwords
-    if (!auth.password) {
-      console.error(
-        "Auth record found but password is undefined for email:",
-        payload.email
-      );
-      return { success: false, message: "Invalid user configuration" };
-    }
-
-    const isPasswordValid = await auth.comparePassword(payload.password);
-    if (!isPasswordValid)
-      return { success: false, message: "Invalid credentials" };
-
-    const userProfile = await userRepository.findOneUser({
-      authId: auth._id as mongoose.Types.ObjectId,
-    });
-
-    const authId = (auth._id as mongoose.Types.ObjectId).toString();
-    const token = generateToken(authId, auth.role || "user");
-    const refreshToken = generateRefreshToken(authId);
-
-    return {
-      success: true,
-      message: MESSAGES.AUTH.LOGIN_SUCCESS,
-      data: { auth, userProfile, token, refreshToken },
-    };
-  } catch (error: any) {
-    console.error("Login error:", error);
-    return { success: false, message: error.message || "Login failed" };
+  if (!email || !password || !tenantId) {
+    throw new ApiError("Email and password are required", 400);
   }
+
+  //  Find user WITHOUT tenant first (simple version)
+   const auth = await authRepository.findOneAuth(email, tenantId);
+
+  if (!auth) {
+    throw new ApiError("Invalid credentials", 401);
+  }
+
+  const isMatch = await auth.comparePassword(password);
+  if (!isMatch) {
+    throw new ApiError("Invalid credentials", 401);
+  }
+
+  const user = await userRepository.findOneUser({
+    authId: auth._id ,
+    tenantId: auth.tenantId,
+  });
+
+  //TOKEN WITH TENANT
+  const token = generateToken({
+   userId: auth._id.toString(),
+  tenantId: auth.tenantId.toString(),
+    role: auth.role,
+  });
+
+  const refreshToken = generateRefreshToken(
+    (auth._id as mongoose.Types.ObjectId).toString()
+  );
+
+  return {
+    success: true,
+    message: MESSAGES.AUTH.LOGIN_SUCCESS,
+    data: { auth, user, token, refreshToken },
+  };
 };
 
 // -------------------- REFRESH --------------------
 export const refreshService = async (
-  refreshToken: string
+  body: { refreshToken?: string } | string
 ): Promise<AuthResponse> => {
-  try {
-    if (!refreshToken)
-      return { success: false, message: "Refresh token missing" };
+  const refreshToken =
+    typeof body === "string" ? body : body?.refreshToken;
 
-    // Get refresh secret with proper validation
-    const refreshSecret = process.env.JWT_REFRESH_SECRET;
-    if (!refreshSecret) {
-      throw new Error("JWT refresh secret is not configured");
-    }
-
-    const decoded = jwt.verify(refreshToken, refreshSecret) as {
-      id: string;
-      role?: string;
-    };
-
-    const newToken = generateToken(decoded.id, decoded.role || "user");
-
-    return {
-      success: true,
-      message: "Token created successfully",
-      data: { token: newToken },
-    };
-  } catch (error: any) {
-    console.error("Refresh token error:", error);
-    return {
-      success: false,
-      message: error.message || "Invalid refresh token",
-    };
+  if (!refreshToken) {
+    throw new ApiError("Refresh token missing", 400);
   }
+
+  const refreshSecret = process.env.JWT_REFRESH_SECRET;
+  if (!refreshSecret) {
+    throw new ApiError("JWT refresh secret not configured", 500);
+  }
+
+  const decoded = jwt.verify(refreshToken, refreshSecret) as {
+    userId: string;
+  };
+
+  const auth = await authRepository.findAuthById(decoded.userId);
+  if (!auth) {
+    throw new ApiError("User not found", 404);
+  }
+
+  // NEW TOKEN WITH TENANT
+ const newToken = generateToken({
+  userId: (auth._id as any).toString(),
+  tenantId: (auth.tenantId as any).toString(),
+  role: auth.role || "user",
+});
+
+  return {
+    success: true,
+    message: "Token refreshed",
+    data: { token: newToken },
+  };
 };
 
+// -------------------- LOGOUT --------------------
 export const logoutService = async (
   payload: LogoutPayload
 ): Promise<AuthResponse> => {
-  try {
-    const { refreshToken } = payload;
+  const { refreshToken } = payload;
 
-    if (!refreshToken) {
-      return { success: false, message: "Refresh token missing" };
-    }
-
-    // Step 1: Find users with unexpired refresh tokens
-    const users = await authRepository.findUsersWithValidRefreshTokens();
-
-    let userFound = null;
-    let tokenIndex = -1;
-
-    // Step 2: Compare refresh token hashes
-    for (const user of users) {
-      for (let i = 0; i < user.refreshTokens.length; i++) {
-        const token = user.refreshTokens[i];
-        const match = await bcrypt.compare(refreshToken, token.tokenHash);
-        if (match) {
-          userFound = user;
-          tokenIndex = i;
-          break;
-        }
-      }
-      if (userFound) break;
-    }
-
-    // Step 3: Idempotent response if token not found
-    if (!userFound) {
-      return { success: true, message: MESSAGES.AUTH.LOGOUT_SUCCESS };
-    }
-
-    // Step 4: Remove matched refresh token
-    userFound.refreshTokens.splice(tokenIndex, 1);
-    await userFound.save();
-
-    return { success: true, message: MESSAGES.AUTH.LOGOUT_SUCCESS };
-  } catch (error: any) {
-    console.error("Logout Service Error:", error);
-    return { success: false, message: error.message || "Failed to logout" };
+  if (!refreshToken) {
+    throw new ApiError("Refresh token missing", 400);
   }
+
+  const users = await authRepository.findUsersWithValidRefreshTokens();
+
+  let userFound: IAuthDocument | null = null;
+  let tokenIndex = -1;
+
+  for (const user of users) {
+    for (let i = 0; i < user.refreshTokens.length; i++) {
+      const token = user.refreshTokens[i];
+      const match = await bcrypt.compare(refreshToken, token.tokenHash);
+      if (match) {
+        userFound = user;
+        tokenIndex = i;
+        break;
+      }
+    }
+    if (userFound) break;
+  }
+
+  if (!userFound) {
+    throw new ApiError("Invalid refresh token", 400);
+  }
+
+  userFound.refreshTokens.splice(tokenIndex, 1);
+  await userFound.save();
+
+  return {
+    success: true,
+    message: MESSAGES.AUTH.LOGOUT_SUCCESS,
+  };
 };

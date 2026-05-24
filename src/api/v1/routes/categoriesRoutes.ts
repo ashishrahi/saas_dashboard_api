@@ -9,4 +9,5 @@ router.get("/:id", categoriesController.getCategoryDetailsController);
 router.put("/:id", categoriesController.updateCategoryController);
 router.delete("/:id", categoriesController.deleteCategoryController);
 
+
 export default router;

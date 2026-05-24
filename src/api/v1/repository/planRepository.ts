@@ -19,7 +19,7 @@ export const PlanRepository = {
   },
 
   updatePlan: async (id: string, payload: Partial<IPlan>): Promise<IPlanDocument | null> => {
-    return await Plan.findByIdAndUpdate(id, payload, { new: true });
+    return await Plan.findByIdAndUpdate(id, payload, { new: true, runValidators: true });
   },
 
   deletePlan: async (id: string): Promise<IPlanDocument | null> => {

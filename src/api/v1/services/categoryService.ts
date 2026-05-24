@@ -16,14 +16,24 @@ export const createCategoryService = async (payload: ICategory) => {
 };
 
 // GET ALL CATEGORIES
-export const getCategoriesService = async (query: Partial<ICategory> = {}) => {
-    const categories = await CategoryRepository.findCategories(query);
+// Supports filters: name (string, partial match), isActive ("true"/"false")
+export const getCategoriesService = async (rawQuery: any = {}) => {
+  const query: Partial<ICategory> = {};
 
-    return {
-      message: MESSAGES.CATEGORY.FETCH_SUCCESS,
-      data: categories,
-    };
+  if (typeof rawQuery.name === "string" && rawQuery.name.trim()) {
+    (query as any).name = { $regex: rawQuery.name.trim(), $options: "i" };
+  }
 
+  if (typeof rawQuery.isActive === "string") {
+    query.isActive = rawQuery.isActive === "true";
+  }
+
+  const categories = await CategoryRepository.findCategories(query);
+
+  return {
+    message: MESSAGES.CATEGORY.FETCH_SUCCESS,
+    data: categories,
+  };
 };
 
 // GET ONE CATEGORY
@@ -65,6 +75,7 @@ export const deleteCategoryService = async (id: string) => {
 
     if (!deleted) {
         throw new ApiError("Failed to delete category", 400)
+        
     }
 
     return {

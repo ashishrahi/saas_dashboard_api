@@ -27,6 +27,16 @@ export const MESSAGES = {
     DELETE_SUCCESS: "Category deleted successfully",
     DELETE_FAILED: "Failed to delete category",
   },
+  SUBCATEGORY: {
+    FETCH_SUCCESS: "Subcategories fetched successfully",
+    FETCH_FAILED: "Failed to fetch subcategories",
+    CREATE_SUCCESS: "Subcategory created successfully",
+    CREATE_FAILED: "Failed to create subcategory",
+    UPDATE_SUCCESS: "Subcategory updated successfully",
+    UPDATE_FAILED: "Failed to update subcategory",
+    DELETE_SUCCESS: "Subcategory deleted successfully",
+    DELETE_FAILED: "Failed to delete subcategory",
+  },
   FEATURE: {
     FETCH_SUCCESS: "Features fetched successfully",
     FETCH_FAILED: "Failed to fetch features",
@@ -60,4 +70,17 @@ export const MESSAGES = {
     DELETE_SUCCESS: "Contact deleted successfully",
     DELETE_FAILED: "Failed to delete contact",
   },
+  AUDIT: {
+  FETCH_SUCCESS: "Audit logs fetched successfully",
+  FETCH_FAILED: "Failed to fetch audit logs",
+
+  FETCH_BY_ENTITY_SUCCESS: "Audit logs fetched successfully for the entity",
+  FETCH_BY_ENTITY_FAILED: "Failed to fetch audit logs for the entity",
+
+  DETAIL_SUCCESS: "Audit log details fetched successfully",
+  DETAIL_FAILED: "Failed to fetch audit log details",
+
+  CREATE_SUCCESS: "Audit log created successfully",
+  CREATE_FAILED: "Failed to create audit log",
+},
 };

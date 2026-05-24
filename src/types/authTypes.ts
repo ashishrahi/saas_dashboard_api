@@ -6,22 +6,26 @@ export interface IRefreshToken {
   expiresAt: Date;
 }
 
-// Plain interface for creating auth
+// 🔥 Plain interface for creating auth
 export interface IAuthInput {
+  tenantId: Types.ObjectId; // ✅ ADD THIS
   email: string;
   password: string;
-  role?: "user" | "admin";
-  refreshTokens?: IRefreshToken[]; // optional when creating
+  role: "user" | "admin";
+  refreshTokens?: IRefreshToken[];
 }
 
-// Mongoose document interface
+// 🔥 Mongoose document interface
 export interface IAuthDocument extends IAuthInput, Document {
-  refreshTokens: IRefreshToken[];   // now exists on the document
+  _id: Types.ObjectId; 
+  tenantId: Types.ObjectId; // ✅ ADD (explicit safe)
+  refreshTokens: IRefreshToken[];
   comparePassword(password: string): Promise<boolean>;
 }
 
-// Main auth interface
+// 🔥 Main auth interface (optional use)
 export interface IAuth {
+  tenantId: Types.ObjectId; // ✅ ADD
   email: string;
   password: string;
   role: "user" | "admin";

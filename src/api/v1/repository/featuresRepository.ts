@@ -1,6 +1,6 @@
 import Feature from "../../../models/featureModel";
 import { IFeature } from "../../../types/featureTypes";
-import { Document } from "mongoose";
+import { Document, FilterQuery } from "mongoose";
 
 export interface IFeatureDocument extends IFeature, Document {}
 
@@ -11,55 +11,58 @@ export const FeatureRepository = {
     return await newFeature.save();
   },
 
-  // FIND ALL OR FILTER
+  // FIND ALL / FILTER
   findFeatures: async (
-    query: {
-      page?: number;
-      limit?: number;
-      filters?: Partial<IFeature>;
-    } = {},
-  ): Promise<{
-    data: IFeatureDocument[];
-    page: number;
-    limit: number;
-    totalItems: number;
-    totalPages: number;
-  }> => {
-    const { page = 1, limit = 10, filters = {} } = query;
+  query: {
+    page?: number;
+    limit?: number;
+    filters?: Partial<IFeature>;
+  } = {},
+): Promise<{
+  data: IFeatureDocument[];
+  page: number;
+  limit: number;
+  totalItems: number;
+  totalPages: number;
+}> => {
+  const { page = 1, limit = 10, filters = {} } = query;
+  const { title, description } = filters;
 
-    const { title, description, isActive } = filters;
+  const mongoFilters: FilterQuery<IFeature> = { isActive: true };
 
-    const mongoFilters: Partial<IFeature> = {};
+  // 🔹 Character-level search for title
+ if (title) {
+   const escaped = title.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  mongoFilters.title = { $regex: `.*${escaped}.*`, $options: "i" };
+}
 
-    if (title) mongoFilters.title = title;
-    if (description) mongoFilters.description = description;
-    if (typeof isActive === "boolean") {
-      mongoFilters.isActive = isActive;
-    }
+  // 🔹 Character-level search for description
+  if (description) {
+    const escaped = description.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    mongoFilters.description = { $regex: `.*${escaped}.*`, $options: "i" };
+  }
 
-    const skip = (page - 1) * limit;
+  const skip = (page - 1) * limit;
 
-    const [data, totalItems] = await Promise.all([
-      Feature.find(mongoFilters)
-        .skip(skip)
-        .limit(limit)
-        .sort({ createdAt: -1 }),
-      Feature.countDocuments(mongoFilters),
-    ]);
+  const [data, totalItems] = await Promise.all([
+    Feature.find(mongoFilters)
+      .skip(skip)
+      .limit(limit)
+      .sort({ createdAt: -1 }),
+    Feature.countDocuments(mongoFilters),
+  ]);
 
-    return {
-      data,
-      page,
-      limit,
-      totalItems,
-      totalPages: Math.ceil(totalItems / limit),
-    };
-  },
+  return {
+    data,
+    page,
+    limit,
+    totalItems,
+    totalPages: Math.ceil(totalItems / limit),
+  };
+},
 
   // FIND ONE
-  findOneFeature: async (
-    query: Partial<IFeature>,
-  ): Promise<IFeatureDocument | null> => {
+  findOneFeature: async (query: Partial<IFeature>): Promise<IFeatureDocument | null> => {
     return await Feature.findOne(query);
   },
 
@@ -69,10 +72,7 @@ export const FeatureRepository = {
   },
 
   // UPDATE
-  updateFeature: async (
-    id: string,
-    payload: Partial<IFeature>,
-  ): Promise<IFeatureDocument | null> => {
+  updateFeature: async (id: string, payload: Partial<IFeature>): Promise<IFeatureDocument | null> => {
     return await Feature.findByIdAndUpdate(id, payload, { new: true });
   },
 

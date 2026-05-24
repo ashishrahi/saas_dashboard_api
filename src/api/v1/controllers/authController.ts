@@ -1,25 +1,24 @@
-import { Request, Response } from "express";
+import { NextFunction, Request, Response } from "express";
 import { StatusCodes } from "http-status-codes";
 import { authService } from "../services/index";
 import { ApiResponse } from "../../../types/ApiResponseTypes";
 
 // Register
-export const registerController = async (req: Request, res: Response) => {
+export const registerController = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const payload = req.body;
+
     const { success, message, data } = (await authService.registerService(
       payload
     )) as ApiResponse;
 
     res.status(StatusCodes.OK).json({ success, message, data });
   } catch (error) {
-    res
-      .status(StatusCodes.INTERNAL_SERVER_ERROR)
-      .json({ success: false, message: "server error" });
+    next(error);
   }
 };
 // Login
-export const loginController = async (req: Request, res: Response) => {
+export const loginController = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const payload = req.body;
     const { success, message, data } = (await authService.loginService(
@@ -27,13 +26,11 @@ export const loginController = async (req: Request, res: Response) => {
     )) as ApiResponse;
     res.status(StatusCodes.OK).json({ success, message, data });
   } catch (error) {
-    res
-      .status(StatusCodes.INTERNAL_SERVER_ERROR)
-      .json({ success: false, message: "server error" });
+    next(error);
   }
 };
 //  refreshToken
-export const refreshTokenController = async (req: Request, res: Response) => {
+export const refreshTokenController = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const payload = req.body;
     const { success, message, data } = (await authService.refreshService(
@@ -41,17 +38,23 @@ export const refreshTokenController = async (req: Request, res: Response) => {
     )) as ApiResponse;
     res.status(StatusCodes.OK).json({ success, message, data });
   } catch (error) {
-    res
-      .status(StatusCodes.INTERNAL_SERVER_ERROR)
-      .json({ success: false, message: "server error" });
+   next(error);
   }
 };
 
-export const logoutController = async (req: Request, res: Response) => {
+export const logoutController = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const refreshToken = req.cookies?.refreshToken;
+    const refreshToken =
+      (req.body?.refreshToken as string | undefined) ??
+      req.cookies?.refreshToken;
+    if (!refreshToken) {
+      return res.status(400).json({
+        success: false,
+        message: "Refresh token is required in body or cookie",
+      });
+    }
     const { success, message } = (await authService.logoutService(
-      refreshToken
+      { refreshToken }
     )) as ApiResponse;
     // Clear cookie
     res.clearCookie("refreshToken", {
@@ -61,8 +64,6 @@ export const logoutController = async (req: Request, res: Response) => {
     });
     res.status(StatusCodes.OK).json({ success, message });
   } catch (error) {
-    res
-      .status(StatusCodes.INTERNAL_SERVER_ERROR)
-      .json({ success: false, message: "server error" });
+    next(error);
   }
 };

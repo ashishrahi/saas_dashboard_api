@@ -1,6 +1,7 @@
 import { Types } from "mongoose";
 
 export interface IUser {
+  tenantId: Types.ObjectId;
   authId: Types.ObjectId; 
   name: string;
   email: string;
@@ -9,5 +10,6 @@ export interface IUser {
   genderId?: Types.ObjectId; 
   createdAt?: Date;
   updatedAt?: Date;
+  isActive: boolean; 
   
 }

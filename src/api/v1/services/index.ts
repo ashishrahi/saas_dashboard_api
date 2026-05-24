@@ -24,6 +24,13 @@ import {
   updateCategoryService,
 } from "./categoryService";
 import {
+  createSubCategoryService,
+  getSubCategoriesService,
+  deleteSubCategoryService,
+  getSubCategoryDetailService,
+  updateSubCategoryService,
+} from "./subCategoryService";
+import {
   createPlanService,
   getPlansService,
   deletePlanService,
@@ -38,6 +45,12 @@ import {
   detailContactService,
   updateContactService,
 } from "./contactService";
+
+import {
+  getAuditLogsService,
+  getAuditLogsByEntityService,
+  getAuditLogDetailService
+} from "./auditService";
 
 
 // userService
@@ -62,6 +75,16 @@ export const CategoryService = {
   getCategoriesService: getCategoriesService,
   updateCategoryService: updateCategoryService,
   deleteCategoryService: deleteCategoryService,
+};
+
+// ================= SubCategoryService =================
+
+export const SubCategoryService = {
+  createSubCategoryService: createSubCategoryService,
+  getSubCategoryDetailService: getSubCategoryDetailService,
+  getSubCategoriesService: getSubCategoriesService,
+  updateSubCategoryService: updateSubCategoryService,
+  deleteSubCategoryService: deleteSubCategoryService,
 };
 
 // ================= FeatureService =================
@@ -93,3 +116,13 @@ export const ContactService = {
   updateContactService,
   deleteContactService,
 };
+
+
+// ================= Audit Log =================
+
+export const AuditService = {
+  getAuditLogsService,
+  getAuditLogsByEntityService,
+  getAuditLogDetailService
+
+}
