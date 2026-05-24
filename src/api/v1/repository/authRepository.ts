@@ -8,16 +8,23 @@ export const authRepository = {
     return await newAuth.save();
   },
 
-  //  SaaS safe (tenant based)
- findOneAuth: async (
-  email: string,
-  tenantId: string 
-): Promise<IAuthDocument | null> => {
-  return await Auth.findOne({
-    email,
-    tenantId: new mongoose.Types.ObjectId(tenantId), 
-  });
-},
+  countByEmail: async (email: string): Promise<number> => {
+    return Auth.countDocuments({ email });
+  },
+
+  findAuthByEmail: async (email: string): Promise<IAuthDocument | null> => {
+    return Auth.findOne({ email });
+  },
+
+  findOneAuth: async (
+    email: string,
+    tenantId: string
+  ): Promise<IAuthDocument | null> => {
+    return await Auth.findOne({
+      email,
+      tenantId: new mongoose.Types.ObjectId(tenantId),
+    });
+  },
 
   findAuthById: async (id: string): Promise<IAuthDocument | null> => {
     return await Auth.findById(id);

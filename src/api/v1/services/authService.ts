@@ -26,12 +26,46 @@ interface LogoutPayload {
   refreshToken: string;
 }
 
+const REFRESH_TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+const toSafeAuth = (auth: IAuthDocument) => {
+  const obj = auth.toObject();
+  delete obj.password;
+  delete obj.refreshTokens;
+  return obj;
+};
+
+const persistRefreshToken = async (
+  auth: IAuthDocument,
+  refreshToken: string
+) => {
+  const tokenHash = await bcrypt.hash(refreshToken, 10);
+  const expiresAt = new Date(Date.now() + REFRESH_TOKEN_TTL_MS);
+  auth.refreshTokens.push({ tokenHash, expiresAt });
+  await auth.save();
+};
+
+const issueAuthTokens = async (auth: IAuthDocument) => {
+  const authId = (auth._id as mongoose.Types.ObjectId).toString();
+  const tenantId = auth.tenantId.toString();
+
+  const token = generateToken({
+    userId: authId,
+    tenantId,
+    role: auth.role,
+  });
+
+  const refreshToken = generateRefreshToken(authId);
+  await persistRefreshToken(auth, refreshToken);
+
+  return { token, refreshToken, tenantId };
+};
+
 // -------------------- REGISTER --------------------
 export const registerService = async (
   payload: Partial<IUser> & {
     email: string;
     password: string;
-    role: string;
     name: string;
   }
 ): Promise<AuthResponse> => {
@@ -41,13 +75,21 @@ export const registerService = async (
     throw new ApiError("Name, email and password are required", 400);
   }
 
-  // STEP 1: CREATE TENANT
+  const existingTenant = await Tenant.findOne({ email });
+  if (existingTenant) {
+    throw new ApiError("An account with this email already exists", 409);
+  }
+
+  const existingAuth = await authRepository.findAuthByEmail(email);
+  if (existingAuth) {
+    throw new ApiError("An account with this email already exists", 409);
+  }
+
   const tenant = await Tenant.create({
     name: name + " Org",
     email,
   });
 
-  // STEP 2: CREATE AUTH
   const tenantObjectId = tenant._id as mongoose.Types.ObjectId;
   const authPayload: IAuthInput = {
     tenantId: tenantObjectId,
@@ -58,7 +100,6 @@ export const registerService = async (
 
   const auth: IAuthDocument = await authRepository.createAuth(authPayload);
 
-  // 🔥 STEP 3: CREATE USER
   const userPayload: IUser = {
     tenantId: tenant._id as mongoose.Types.ObjectId,
     authId: auth._id as mongoose.Types.ObjectId,
@@ -68,32 +109,49 @@ export const registerService = async (
   };
 
   const user = await userRepository.createUser(userPayload);
+  const { token, refreshToken, tenantId } = await issueAuthTokens(auth);
 
   return {
-  success: true,
-  message: "Tenant + Admin created successfully",
-  data: {
-    tenant,
-    auth: auth.toObject(),   // ✅ FIX
-    user: user.toObject(),   // ✅ FIX
-  },
-};
+    success: true,
+    message: "Account created successfully",
+    data: {
+      tenantId,
+      tenant: tenant.toObject(),
+      auth: toSafeAuth(auth),
+      user: user.toObject(),
+      token,
+      refreshToken,
+    },
+  };
 };
 
 // -------------------- LOGIN --------------------
 export const loginService = async (payload: {
   email: string;
   password: string;
-  tenantId: string;
 }): Promise<AuthResponse> => {
-  const { email, password, tenantId } = payload;
+  const email = payload.email?.trim() ?? "";
+  const password = payload.password ?? "";
 
-  if (!email || !password || !tenantId) {
-    throw new ApiError("Email and password are required", 400);
+  if (!email || !password) {
+    const missing: string[] = [];
+    if (!email) missing.push("email");
+    if (!password) missing.push("password");
+    throw new ApiError(
+      `Login requires ${missing.join(" and ")} in the JSON body. tenantId is not required — it is resolved from your account after sign-in.`,
+      400
+    );
   }
 
-  //  Find user WITHOUT tenant first (simple version)
-   const auth = await authRepository.findOneAuth(email, tenantId);
+  const emailCount = await authRepository.countByEmail(email);
+  if (emailCount > 1) {
+    throw new ApiError(
+      "Multiple accounts found for this email. Contact support.",
+      409
+    );
+  }
+
+  const auth = await authRepository.findAuthByEmail(email);
 
   if (!auth) {
     throw new ApiError("Invalid credentials", 401);
@@ -105,25 +163,22 @@ export const loginService = async (payload: {
   }
 
   const user = await userRepository.findOneUser({
-    authId: auth._id ,
+    authId: auth._id,
     tenantId: auth.tenantId,
   });
 
-  //TOKEN WITH TENANT
-  const token = generateToken({
-   userId: auth._id.toString(),
-  tenantId: auth.tenantId.toString(),
-    role: auth.role,
-  });
-
-  const refreshToken = generateRefreshToken(
-    (auth._id as mongoose.Types.ObjectId).toString()
-  );
+  const { token, refreshToken, tenantId } = await issueAuthTokens(auth);
 
   return {
     success: true,
     message: MESSAGES.AUTH.LOGIN_SUCCESS,
-    data: { auth, user, token, refreshToken },
+    data: {
+      tenantId,
+      auth: toSafeAuth(auth),
+      user: user?.toObject() ?? null,
+      token,
+      refreshToken,
+    },
   };
 };
 
@@ -152,17 +207,16 @@ export const refreshService = async (
     throw new ApiError("User not found", 404);
   }
 
-  // NEW TOKEN WITH TENANT
- const newToken = generateToken({
-  userId: (auth._id as any).toString(),
-  tenantId: (auth.tenantId as any).toString(),
-  role: auth.role || "user",
-});
+  const newToken = generateToken({
+    userId: (auth._id as mongoose.Types.ObjectId).toString(),
+    tenantId: auth.tenantId.toString(),
+    role: auth.role || "user",
+  });
 
   return {
     success: true,
     message: "Token refreshed",
-    data: { token: newToken },
+    data: { token: newToken, tenantId: auth.tenantId.toString() },
   };
 };
 
@@ -195,7 +249,10 @@ export const logoutService = async (
   }
 
   if (!userFound) {
-    throw new ApiError("Invalid refresh token", 400);
+    return {
+      success: true,
+      message: MESSAGES.AUTH.LOGOUT_SUCCESS,
+    };
   }
 
   userFound.refreshTokens.splice(tokenIndex, 1);

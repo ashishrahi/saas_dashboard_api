@@ -17,13 +17,20 @@ export const registerController = async (req: Request, res: Response, next: Next
     next(error);
   }
 };
-// Login
+// Login — body: { email, password } only; tenantId is derived in the service
 export const loginController = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const payload = req.body;
-    const { success, message, data } = (await authService.loginService(
-      payload
-    )) as ApiResponse;
+    const body =
+      req.body && typeof req.body === "object" ? req.body : {};
+    const email =
+      typeof body.email === "string" ? body.email.trim() : "";
+    const password =
+      typeof body.password === "string" ? body.password : "";
+
+    const { success, message, data } = (await authService.loginService({
+      email,
+      password,
+    })) as ApiResponse;
     res.status(StatusCodes.OK).json({ success, message, data });
   } catch (error) {
     next(error);
